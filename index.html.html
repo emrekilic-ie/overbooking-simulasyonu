@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Havayolu Overbooking & No-Show Risk Simülasyonu</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --navy: #1e293b;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --crimson: #dc2626;
+      --crimson-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 3px 8px rgba(37, 99, 235, 0.25);
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.25;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .opt-badge {
+      background: var(--emerald-soft);
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .opt-badge strong {
+      color: #047857;
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Controls Panel */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 16px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .control-value {
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-soft);
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+    }
+
+    .control-value.cap-val {
+      color: var(--crimson);
+      background: var(--crimson-soft);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--blue);
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--blue);
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+    }
+
+    .range-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: #94a3b8;
+    }
+
+    .controls-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    .cost-constants {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .pill-info {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .pill-info .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-preset {
+      background: var(--surface-alt);
+      border-color: var(--border);
+      color: #334155;
+    }
+
+    .btn-preset:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-optimum {
+      background: var(--emerald-soft);
+      border-color: #6ee7b7;
+      color: #065f46;
+    }
+
+    .btn-optimum:hover {
+      background: #d1fae5;
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-reset {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #475569;
+    }
+
+    .btn-reset:hover {
+      background: #e2e8f0;
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      border-top: 3px solid var(--blue);
+    }
+
+    .kpi-card.crimson { border-top-color: var(--crimson); }
+    .kpi-card.amber { border-top-color: var(--amber); }
+    .kpi-card.emerald { border-top-color: var(--emerald); }
+    .kpi-card.navy { border-top-color: var(--navy); }
+
+    .kpi-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .kpi-val {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.2;
+    }
+
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .kpi-sub strong {
+      color: var(--text);
+    }
+
+    .sim-tag {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+    /* Side-by-Side Charts */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chart-header h2 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .chart-header p {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .legend-line {
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      height: 320px;
+      background: var(--surface-alt);
+      border: 1px solid #f1f5f9;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Step-by-step Z Panel */
+    .z-panel {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      align-items: center;
+    }
+
+    .z-step {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .z-step .step-num {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin-bottom: 3px;
+    }
+
+    .z-step .step-formula {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--navy);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .z-step .step-desc {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .insight-strip {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: var(--blue-soft);
+      border: 1px solid #bfdbfe;
+      font-size: 0.83rem;
+      color: #1e3a8a;
+      font-weight: 500;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .controls-grid,
+      .kpi-grid,
+      .z-panel {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .controls-grid,
+      .kpi-grid,
+      .z-panel {
+        grid-template-columns: 1fr;
+      }
+      .header-inner {
+        padding: 12px 14px;
+      }
+      main {
+        padding: 14px 12px 28px;
+      }
+      .canvas-box {
+        height: 270px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Üst Başlık -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Havayolu Overbooking &amp; No-Show Risk Simülasyonu</h1>
+          <p>Normal Dağılım, Karar Destek &amp; Maliyet Optimizasyonu</p>
+        </div>
+      </div>
+
+      <div class="opt-badge" id="optimumHeaderBadge">
+        <span>★</span>
+        <span>Önerilen Optimum μ: <strong id="hdrOptMu">—</strong> (Min Maliyet: <strong id="hdrOptCost">—</strong>/ay)</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- Üst Kontrol / Kaydırıcılar Paneli -->
+    <section class="card">
+      <div class="controls-grid">
+        <!-- μ (Ortalama Yolcu) -->
+        <div class="control-group">
+          <div class="control-label">
+            <label for="sliderMean">Ortalama Yolcu (μ)</label>
+            <span class="control-value" id="lblMean">180 yolcu</span>
+          </div>
+          <input id="sliderMean" type="range" min="165" max="195" step="0.5" value="180" />
+          <div class="range-ticks"><span>165</span><span>180</span><span>195</span></div>
+        </div>
+
+        <!-- σ (Standart Sapma) -->
+        <div class="control-group">
+          <div class="control-label">
+            <label for="sliderStd">Standart Sapma (σ)</label>
+            <span class="control-value" id="lblStd">12 yolcu</span>
+          </div>
+          <input id="sliderStd" type="range" min="5" max="25" step="1" value="12" />
+          <div class="range-ticks"><span>5</span><span>15</span><span>25</span></div>
+        </div>
+
+        <!-- C (Uçak Kapasitesi) -->
+        <div class="control-group">
+          <div class="control-label">
+            <label for="sliderCap">Uçak Kapasitesi (C)</label>
+            <span class="control-value cap-val" id="lblCap">195 koltuk</span>
+          </div>
+          <input id="sliderCap" type="range" min="180" max="210" step="1" value="195" />
+          <div class="range-ticks"><span>180</span><span>195</span><span>210</span></div>
+        </div>
+
+        <!-- Aylık Uçuş Sayısı -->
+        <div class="control-group">
+          <div class="control-label">
+            <label for="sliderFlights">Aylık Uçuş Sayısı</label>
+            <span class="control-value" id="lblFlights">300 uçuş</span>
+          </div>
+          <input id="sliderFlights" type="range" min="100" max="500" step="10" value="300" />
+          <div class="range-ticks"><span>100</span><span>300</span><span>500</span></div>
+        </div>
+      </div>
+
+      <div class="controls-footer">
+        <div class="cost-constants">
+          <span class="pill-info"><span class="dot" style="background: var(--crimson);"></span>Dışarıda Kalan Yolcu: <strong>€600</strong></span>
+          <span class="pill-info"><span class="dot" style="background: var(--amber);"></span>Boş Koltuk Fırsat Maliyeti: <strong>€200</strong></span>
+          <span class="pill-info"><span class="dot" style="background: var(--emerald);"></span>Alt İdeal Sınır: <strong>165 yolcu</strong></span>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn-preset" id="btnCurrent">Mevcut Durum (μ=180)</button>
+          <button type="button" class="btn-preset" id="btnSafe">Güvenli %5 Risk (μ=175)</button>
+          <button type="button" class="btn-optimum" id="btnGoOptimum">★ Optimum μ'ye Git</button>
+          <button type="button" class="btn-primary" id="btnRunSim">Simülasyonu Çalıştır (1.000 Uçuş)</button>
+          <button type="button" class="btn-reset" id="btnReset">Sıfırla</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI / Özet Kartları -->
+    <section class="kpi-grid">
+      <!-- Kriz Olasılığı -->
+      <div class="kpi-card crimson">
+        <div class="kpi-title">
+          <span>Kriz Olasılığı P(X &gt; C)</span>
+          <span id="kpiSimCount" style="color: var(--blue);">0 uçuş</span>
+        </div>
+        <div class="kpi-val" id="kpiCrisisProb">%10,56</div>
+        <div class="kpi-sub">
+          Ayda yaklaşık <strong id="kpiCrisisFlights">32 uçuşta</strong> yolcu dışarıda kalır
+          <div class="sim-tag" id="kpiSimCrisisTag">Simülasyon: —</div>
+        </div>
+      </div>
+
+      <!-- Gerçekçi Dışarıda Kalan Yolcu -->
+      <div class="kpi-card crimson">
+        <div class="kpi-title"><span>Beklenen Dışarıda Kalan (X - C)</span></div>
+        <div class="kpi-val" id="kpiBumpedPax">0</div>
+        <div class="kpi-sub">
+          Tazminat: <strong id="kpiBumpedCost">€0</strong> / ay (yolcu başı €600)
+          <div class="sim-tag" id="kpiSimBumpedTag">Simülasyon Ort: —</div>
+        </div>
+      </div>
+
+      <!-- Gerçekçi Boş Koltuk -->
+      <div class="kpi-card amber">
+        <div class="kpi-title"><span>Beklenen Boş Koltuk (C - X)</span></div>
+        <div class="kpi-val" id="kpiEmptySeats">0</div>
+        <div class="kpi-sub">
+          Fırsat Kaybı: <strong id="kpiEmptyCost">€0</strong> / ay (koltuk başı €200)
+          <div class="sim-tag" id="kpiSimEmptyTag">Simülasyon Ort: —</div>
+        </div>
+      </div>
+
+      <!-- Toplam Aylık Maliyet -->
+      <div class="kpi-card navy">
+        <div class="kpi-title"><span>Toplam Aylık Maliyet</span></div>
+        <div class="kpi-val" id="kpiTotalCost">€0</div>
+        <div class="kpi-sub">
+          Optimum farkı: <strong id="kpiDiffOpt">€0</strong>
+          <div class="sim-tag" id="kpiSimTotalTag">Simülasyon: —</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- İki Yan Yana Etkileşimli Grafik -->
+    <section class="charts-grid">
+      <!-- Sol Grafik: Normal Dağılım Çan Eğrisi -->
+      <div class="card">
+        <div class="chart-header">
+          <div>
+            <h2>Normal Dağılım Çan Eğrisi</h2>
+            <p>Teorik alan dağılımı ve 1.000 rastgele uçuş simülasyon noktaları</p>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-swatch" style="background: rgba(217,119,6,0.55);"></span>X &lt; 165</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: rgba(5,150,105,0.45);"></span>165 &lt; X &lt; C</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: rgba(220,38,38,0.6);"></span>X &gt; C (Kriz)</span>
+          </div>
+        </div>
+        <div class="canvas-box" id="bellWrapper">
+          <canvas id="bellCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Sağ Grafik: Optimum μ ve Maliyet Eğrisi -->
+      <div class="card">
+        <div class="chart-header">
+          <div>
+            <h2>Optimum μ ve Aylık Toplam Maliyet Eğrisi</h2>
+            <p>Gerçekçi yolcu kaybı (Normal Loss Function) ile μ = 165..195 taraması</p>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-line" style="background: #0f172a;"></span>Toplam Maliyet</span>
+            <span class="legend-item"><span class="legend-line" style="background: #dc2626; border-bottom: 1px dashed #dc2626;"></span>Tazminat (€600)</span>
+            <span class="legend-item"><span class="legend-line" style="background: #d97706;"></span>Boş Koltuk (€200)</span>
+          </div>
+        </div>
+        <div class="canvas-box" id="costWrapper">
+          <canvas id="costCanvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Adım Adım Z Hesaplama Paneli -->
+    <section class="card">
+      <div class="chart-header" style="margin-bottom: 10px;">
+        <div>
+          <h2>Adım Adım Z Puanı ve Olasılık Hesabı</h2>
+          <p>Seçili parametreler için canlı standart normal dönüşüm</p>
+        </div>
+      </div>
+
+      <div class="z-panel">
+        <div class="z-step">
+          <div class="step-num">1. Standartlaştır</div>
+          <div class="step-formula" id="stepZFormula">Z = (195 - 180) / 12 = +1.25</div>
+          <div class="step-desc">Z = (C - μ) / σ</div>
+        </div>
+        <div class="z-step">
+          <div class="step-num">2. Sol Alan Φ(z)</div>
+          <div class="step-formula" id="stepPhi">Φ(+1.25) = 0.8944</div>
+          <div class="step-desc">Kapasite ve altında kalma olasılığı</div>
+        </div>
+        <div class="z-step">
+          <div class="step-num">3. Sağ Kuyruk (Kriz)</div>
+          <div class="step-formula" id="stepRightTail">1 - 0.8944 = 0.1056</div>
+          <div class="step-desc">P(X &gt; C) Overbooking krizi</div>
+        </div>
+        <div class="z-step">
+          <div class="step-num">4. İdeal Aralık</div>
+          <div class="step-formula" id="stepMid">P(165 &lt; X &lt; C) = %78,88</div>
+          <div class="step-desc">Sorunsuz ve kârlı uçuş bandı</div>
+        </div>
+      </div>
+
+      <div class="insight-strip" id="insightText">
+        Hesaplanıyor...
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. SABİT MALİYETLER & İSTATİSTİKSEL FONKSİYONLAR
+    // =========================================================================
+    const COST_BUMPED_PAX = 600;   // € / dışarıda kalan yolcu
+    const COST_EMPTY_SEAT = 200;   // € / boş koltuk
+    const LOWER_IDEAL = 165;       // Alt ideal doluluk sınırı
+    const MU_MIN = 165;
+    const MU_MAX = 195;
+
+    /** Standart Normal Olasılık Yoğunluk Fonksiyonu φ(z) */
+    function stdNormalPDF(z) {
+      return Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
+    }
+
+    /** Normal PDF(x; μ, σ) */
+    function normalPDF(x, mean, std) {
+      const z = (x - mean) / std;
+      return stdNormalPDF(z) / std;
+    }
+
+    /** Abramowitz & Stegun Hata Fonksiyonu (erf) */
+    function erf(x) {
+      const sign = x >= 0 ? 1 : -1;
+      const ax = Math.abs(x);
+      const t = 1 / (1 + 0.3275911 * ax);
+      const poly = (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
+      return sign * (1 - poly * Math.exp(-ax * ax));
+    }
+
+    /** Standart Normal Kümülatif Dağılım Fonksiyonu Φ(z) */
+    function normalCDF(z) {
+      return 0.5 * (1 + erf(z / Math.SQRT2));
+    }
+
+    /**
+     * Standart Normal Kayıp Fonksiyonu L(z) = E[max(0, Z - z)] = φ(z) - z * (1 - Φ(z))
+     * Gerçekçi yolcu bazlı hesabı analitik ve tam doğrulukla verir:
+     *   E[max(0, X - C)] = σ * L((C - μ) / σ)
+     *   E[max(0, C - X)] = (C - μ) + E[max(0, X - C)]
+     */
+    function calcExactExpectedCosts(mu, std, cap, flights) {
+      const z = (cap - mu) / std;
+      const phi = stdNormalPDF(z);
+      const Phi = normalCDF(z);
+      const lossZ = Math.max(0, phi - z * (1 - Phi));
+
+      const expectedBumpedPerFlight = std * lossZ;
+      const expectedEmptyPerFlight = Math.max(0, (cap - mu) + expectedBumpedPerFlight);
+
+      const monthlyBumped = expectedBumpedPerFlight * flights;
+      const monthlyEmpty = expectedEmptyPerFlight * flights;
+
+      const bumpedCost = monthlyBumped * COST_BUMPED_PAX;
+      const emptyCost = monthlyEmpty * COST_EMPTY_SEAT;
+      const totalCost = bumpedCost + emptyCost;
+
+      return {
+        z,
+        Phi,
+        crisisProb: 1 - Phi,
+        monthlyBumped,
+        monthlyEmpty,
+        bumpedCost,
+        emptyCost,
+        totalCost
+      };
+    }
+
+    /** Box-Muller dönüşümü ile Normal(μ, σ) rastgele sayı */
+    function randomNormal(mean, std) {
+      let u1 = 0, u2 = 0;
+      while (u1 === 0) u1 = Math.random();
+      while (u2 === 0) u2 = Math.random();
+      return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std + mean;
+    }
+
+    function fmtPct(p) {
+      return '%' + (p * 100).toFixed(2).replace('.', ',');
+    }
+
+    function fmtEuro(val) {
+      return '€' + Math.round(val).toLocaleString('tr-TR');
+    }
+
+    function fmtNum(val, dec = 0) {
+      return val.toLocaleString('tr-TR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    // =========================================================================
+    // 2. DURUM (STATE) & DOM ELEMANLARI
+    // =========================================================================
+    const state = {
+      mean: 180,
+      std: 12,
+      cap: 195,
+      flights: 300,
+      optMu: 180,
+      optCost: 0,
+      costCurve: [],
+      simPoints: [],
+      simSummary: null // { count, crisisProb, monthlyBumped, monthlyEmpty, totalCost }
+    };
+
+    const el = {
+      sliderMean: document.getElementById('sliderMean'),
+      sliderStd: document.getElementById('sliderStd'),
+      sliderCap: document.getElementById('sliderCap'),
+      sliderFlights: document.getElementById('sliderFlights'),
+      lblMean: document.getElementById('lblMean'),
+      lblStd: document.getElementById('lblStd'),
+      lblCap: document.getElementById('lblCap'),
+      lblFlights: document.getElementById('lblFlights'),
+
+      hdrOptMu: document.getElementById('hdrOptMu'),
+      hdrOptCost: document.getElementById('hdrOptCost'),
+
+      btnCurrent: document.getElementById('btnCurrent'),
+      btnSafe: document.getElementById('btnSafe'),
+      btnGoOptimum: document.getElementById('btnGoOptimum'),
+      btnRunSim: document.getElementById('btnRunSim'),
+      btnReset: document.getElementById('btnReset'),
+
+      kpiCrisisProb: document.getElementById('kpiCrisisProb'),
+      kpiCrisisFlights: document.getElementById('kpiCrisisFlights'),
+      kpiSimCount: document.getElementById('kpiSimCount'),
+      kpiSimCrisisTag: document.getElementById('kpiSimCrisisTag'),
+
+      kpiBumpedPax: document.getElementById('kpiBumpedPax'),
+      kpiBumpedCost: document.getElementById('kpiBumpedCost'),
+      kpiSimBumpedTag: document.getElementById('kpiSimBumpedTag'),
+
+      kpiEmptySeats: document.getElementById('kpiEmptySeats'),
+      kpiEmptyCost: document.getElementById('kpiEmptyCost'),
+      kpiSimEmptyTag: document.getElementById('kpiSimEmptyTag'),
+
+      kpiTotalCost: document.getElementById('kpiTotalCost'),
+      kpiDiffOpt: document.getElementById('kpiDiffOpt'),
+      kpiSimTotalTag: document.getElementById('kpiSimTotalTag'),
+
+      stepZFormula: document.getElementById('stepZFormula'),
+      stepPhi: document.getElementById('stepPhi'),
+      stepRightTail: document.getElementById('stepRightTail'),
+      stepMid: document.getElementById('stepMid'),
+      insightText: document.getElementById('insightText'),
+
+      bellWrapper: document.getElementById('bellWrapper'),
+      bellCanvas: document.getElementById('bellCanvas'),
+      costWrapper: document.getElementById('costWrapper'),
+      costCanvas: document.getElementById('costCanvas')
+    };
+
+    const bellCtx = el.bellCanvas.getContext('2d');
+    const costCtx = el.costCanvas.getContext('2d');
+
+    // =========================================================================
+    // 3. HESAPLAMA & ARAYÜZ GÜNCELLEME
+    // =========================================================================
+    function computeOptimumCurve() {
+      state.costCurve = [];
+      let bestMu = MU_MIN;
+      let minCost = Infinity;
+
+      for (let mu = MU_MIN; mu <= MU_MAX; mu += 0.5) {
+        const res = calcExactExpectedCosts(mu, state.std, state.cap, state.flights);
+        state.costCurve.push({ mu, ...res });
+        if (res.totalCost < minCost) {
+          minCost = res.totalCost;
+          bestMu = mu;
+        }
+      }
+
+      state.optMu = bestMu;
+      state.optCost = minCost;
+    }
+
+    function updateAll() {
+      state.mean = parseFloat(el.sliderMean.value);
+      state.std = parseFloat(el.sliderStd.value);
+      state.cap = parseFloat(el.sliderCap.value);
+      state.flights = parseInt(el.sliderFlights.value, 10);
+
+      el.lblMean.textContent = `${fmtNum(state.mean, state.mean % 1 === 0 ? 0 : 1)} yolcu`;
+      el.lblStd.textContent = `${state.std} yolcu`;
+      el.lblCap.textContent = `${state.cap} koltuk`;
+      el.lblFlights.textContent = `${state.flights} uçuş`;
+
+      computeOptimumCurve();
+
+      // Header Optimum Rozeti
+      el.hdrOptMu.textContent = `${fmtNum(state.optMu, state.optMu % 1 === 0 ? 0 : 1)} yolcu`;
+      el.hdrOptCost.textContent = fmtEuro(state.optCost);
+
+      // Seçili μ için Teorik Hesaplar
+      const exact = calcExactExpectedCosts(state.mean, state.std, state.cap, state.flights);
+      const zLower = (LOWER_IDEAL - state.mean) / state.std;
+      const midProb = Math.max(0, exact.Phi - normalCDF(zLower));
+      const crisisFlights = Math.round(exact.crisisProb * state.flights);
+
+      // KPI Güncellemeleri
+      el.kpiCrisisProb.textContent = fmtPct(exact.crisisProb);
+      el.kpiCrisisFlights.textContent = `${crisisFlights} uçuşta`;
+
+      el.kpiBumpedPax.textContent = fmtNum(exact.monthlyBumped, 0) + ' yolcu';
+      el.kpiBumpedCost.textContent = fmtEuro(exact.bumpedCost);
+
+      el.kpiEmptySeats.textContent = fmtNum(exact.monthlyEmpty, 0) + ' koltuk';
+      el.kpiEmptyCost.textContent = fmtEuro(exact.emptyCost);
+
+      el.kpiTotalCost.textContent = fmtEuro(exact.totalCost);
+      const diffOpt = exact.totalCost - state.optCost;
+      el.kpiDiffOpt.textContent = diffOpt < 50 ? 'En iyi noktadasınız ★' : `+${fmtEuro(diffOpt)} / ay fazla`;
+
+      // Simülasyon KPI Etiketleri
+      if (state.simSummary) {
+        const s = state.simSummary;
+        el.kpiSimCount.textContent = `${s.count.toLocaleString('tr-TR')} uçuş`;
+        el.kpiSimCrisisTag.textContent = `Simülasyon: ${fmtPct(s.crisisProb)}`;
+        el.kpiSimBumpedTag.textContent = `Simülasyon: ${fmtNum(s.monthlyBumped, 0)} yolcu (${fmtEuro(s.bumpedCost)})`;
+        el.kpiSimEmptyTag.textContent = `Simülasyon: ${fmtNum(s.monthlyEmpty, 0)} koltuk (${fmtEuro(s.emptyCost)})`;
+        el.kpiSimTotalTag.textContent = `Simülasyon: ${fmtEuro(s.totalCost)} / ay`;
+      } else {
+        el.kpiSimCount.textContent = '0 uçuş';
+        el.kpiSimCrisisTag.textContent = 'Simülasyon: —';
+        el.kpiSimBumpedTag.textContent = 'Simülasyon Ort: —';
+        el.kpiSimEmptyTag.textContent = 'Simülasyon Ort: —';
+        el.kpiSimTotalTag.textContent = 'Simülasyon: —';
+      }
+
+      // Adım Adım Z Paneli
+      const zSign = exact.z >= 0 ? '+' : '';
+      el.stepZFormula.textContent = `Z = (${state.cap} - ${state.mean}) / ${state.std} = ${zSign}${exact.z.toFixed(2)}`;
+      el.stepPhi.textContent = `Φ(${zSign}${exact.z.toFixed(2)}) = ${exact.Phi.toFixed(4)}`;
+      el.stepRightTail.textContent = `1 - ${exact.Phi.toFixed(4)} = ${exact.crisisProb.toFixed(4)}`;
+      el.stepMid.textContent = `P(${LOWER_IDEAL} < X < ${state.cap}) = ${fmtPct(midProb)}`;
+
+      // Yönetim Yorumu
+      const isOptimal = Math.abs(state.mean - state.optMu) <= 0.5;
+      if (isOptimal) {
+        el.insightText.innerHTML = `<strong>Mükemmel Denge (Optimum Nokta):</strong> Seçili <strong>μ = ${state.mean}</strong> değeri, €600 tazminat ile €200 boş koltuk maliyeti arasındaki dengeyi optimize ederek toplam aylık maliyeti minimumda (<strong>${fmtEuro(exact.totalCost)}</strong>) tutmaktadır.`;
+      } else if (state.mean > state.optMu) {
+        el.insightText.innerHTML = `<strong>Yüksek Overbooking Riski:</strong> Mevcut <strong>μ = ${state.mean}</strong>, önerilen optimum değerin (<strong>μ = ${state.optMu}</strong>) üzerindedir. Ortalama yolcuyu optimuma düşürmek ayda yaklaşık <strong>${fmtEuro(diffOpt)}</strong> net tasarruf sağlayabilir.`;
+      } else {
+        el.insightText.innerHTML = `<strong>Fazla Temkinli Strateji (Boş Koltuk Kaybı):</strong> Mevcut <strong>μ = ${state.mean}</strong>, optimum değerin (<strong>μ = ${state.optMu}</strong>) altındadır. Kriz riski düşük olsa da boş uçan koltuklar nedeniyle ayda yaklaşık <strong>${fmtEuro(diffOpt)}</strong> fırsat maliyeti oluşmaktadır.`;
+      }
+
+      drawBellChart();
+      drawCostChart();
+    }
+
+    // =========================================================================
+    // 4. MONTE CARLO SİMÜLASYONU (1.000 RASTGELE UÇUŞ)
+    // =========================================================================
+    function clearSimulation() {
+      state.simPoints = [];
+      state.simSummary = null;
+    }
+
+    function runSimulation(nFlights = 1000) {
+      let crisisCount = 0;
+      let totalBumped = 0;
+      let totalEmpty = 0;
+      const newPoints = [];
+
+      for (let i = 0; i < nFlights; i++) {
+        const x = randomNormal(state.mean, state.std);
+        const y = Math.random() * normalPDF(x, state.mean, state.std);
+
+        const bumped = Math.max(0, x - state.cap);
+        const empty = Math.max(0, state.cap - x);
+        totalBumped += bumped;
+        totalEmpty += empty;
+
+        let region = 'mid';
+        if (x > state.cap) {
+          region = 'right';
+          crisisCount++;
+        } else if (x < LOWER_IDEAL) {
+          region = 'left';
+        }
+
+        newPoints.push({ x, y, region });
+      }
+
+      state.simPoints = newPoints;
+      const scaleToMonth = state.flights / nFlights;
+      const monthlyBumped = totalBumped * scaleToMonth;
+      const monthlyEmpty = totalEmpty * scaleToMonth;
+      const bumpedCost = monthlyBumped * COST_BUMPED_PAX;
+      const emptyCost = monthlyEmpty * COST_EMPTY_SEAT;
+
+      state.simSummary = {
+        count: nFlights,
+        crisisProb: crisisCount / nFlights,
+        monthlyBumped,
+        monthlyEmpty,
+        bumpedCost,
+        emptyCost,
+        totalCost: bumpedCost + emptyCost
+      };
+
+      updateAll();
+    }
+
+    // =========================================================================
+    // 5. GRAFİK ÇİZİMLERİ (CANVAS)
+    // =========================================================================
+    function setupCanvas(wrapper, canvas, ctx) {
+      const rect = wrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w: rect.width, h: rect.height };
+    }
+
+    function drawBellChart() {
+      const { w, h } = setupCanvas(el.bellWrapper, el.bellCanvas, bellCtx);
+      bellCtx.clearRect(0, 0, w, h);
+
+      const padL = 24, padR = 24, padT = 32, padB = 48;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const xMin = Math.min(state.mean - 3.5 * state.std, LOWER_IDEAL - 8);
+      const xMax = Math.max(state.mean + 3.5 * state.std, state.cap + 12);
+      const maxPdf = normalPDF(state.mean, state.mean, state.std);
+
+      const toX = (x) => padL + ((x - xMin) / (xMax - xMin)) * plotW;
+      const toY = (y) => padT + plotH - (y / (maxPdf * 1.12)) * plotH;
+
+      function fillArea(fromX, toXVal, color) {
+        const start = Math.max(xMin, fromX);
+        const end = Math.min(xMax, toXVal);
+        if (end <= start) return;
+        bellCtx.beginPath();
+        bellCtx.moveTo(toX(start), toY(0));
+        for (let i = 0; i <= 90; i++) {
+          const x = start + ((end - start) * i) / 90;
+          bellCtx.lineTo(toX(x), toY(normalPDF(x, state.mean, state.std)));
+        }
+        bellCtx.lineTo(toX(end), toY(0));
+        bellCtx.closePath();
+        bellCtx.fillStyle = color;
+        bellCtx.fill();
+      }
+
+      fillArea(xMin, LOWER_IDEAL, 'rgba(217, 119, 6, 0.28)');
+      fillArea(LOWER_IDEAL, state.cap, 'rgba(5, 150, 105, 0.24)');
+      fillArea(state.cap, xMax, 'rgba(220, 38, 38, 0.36)');
+
+      // Simülasyon Noktaları
+      if (state.simPoints.length > 0) {
+        for (let i = 0; i < state.simPoints.length; i++) {
+          const p = state.simPoints[i];
+          if (p.x < xMin || p.x > xMax) continue;
+          bellCtx.fillStyle = p.region === 'right'
+            ? 'rgba(220, 38, 38, 0.85)'
+            : p.region === 'left'
+              ? 'rgba(217, 119, 6, 0.8)'
+              : 'rgba(5, 150, 105, 0.6)';
+          bellCtx.beginPath();
+          bellCtx.arc(toX(p.x), toY(p.y), 2.1, 0, Math.PI * 2);
+          bellCtx.fill();
+        }
+      }
+
+      // Ana Çan Eğrisi
+      bellCtx.beginPath();
+      for (let i = 0; i <= 180; i++) {
+        const x = xMin + ((xMax - xMin) * i) / 180;
+        const y = normalPDF(x, state.mean, state.std);
+        if (i === 0) bellCtx.moveTo(toX(x), toY(y));
+        else bellCtx.lineTo(toX(x), toY(y));
+      }
+      bellCtx.strokeStyle = '#1e293b';
+      bellCtx.lineWidth = 2.2;
+      bellCtx.stroke();
+
+      // Taban çizgisi
+      const baseY = toY(0);
+      bellCtx.beginPath();
+      bellCtx.moveTo(padL, baseY);
+      bellCtx.lineTo(w - padR, baseY);
+      bellCtx.strokeStyle = '#64748b';
+      bellCtx.lineWidth = 1.4;
+      bellCtx.stroke();
+
+      // Sınır Çizgileri
+      function drawBound(val, label, color) {
+        const cx = toX(val);
+        bellCtx.save();
+        bellCtx.beginPath();
+        bellCtx.setLineDash([5, 4]);
+        bellCtx.moveTo(cx, padT - 6);
+        bellCtx.lineTo(cx, baseY);
+        bellCtx.strokeStyle = color;
+        bellCtx.lineWidth = 1.7;
+        bellCtx.stroke();
+        bellCtx.restore();
+
+        bellCtx.fillStyle = color;
+        bellCtx.font = 'bold 11px Inter, sans-serif';
+        bellCtx.textAlign = 'center';
+        bellCtx.fillText(label, cx, padT - 12);
+      }
+
+      drawBound(LOWER_IDEAL, `Alt: ${LOWER_IDEAL}`, '#d97706');
+      drawBound(state.cap, `C = ${state.cap}`, '#dc2626');
+
+      // X ve Z etiketleri
+      bellCtx.textAlign = 'center';
+      for (let z = -3; z <= 3; z++) {
+        const xv = state.mean + z * state.std;
+        if (xv < xMin || xv > xMax) continue;
+        const cx = toX(xv);
+        bellCtx.beginPath();
+        bellCtx.moveTo(cx, baseY);
+        bellCtx.lineTo(cx, baseY + 5);
+        bellCtx.strokeStyle = '#64748b';
+        bellCtx.stroke();
+
+        bellCtx.fillStyle = '#0f172a';
+        bellCtx.font = '600 10.5px sans-serif';
+        bellCtx.fillText(Math.round(xv).toString(), cx, baseY + 18);
+
+        bellCtx.fillStyle = '#64748b';
+        bellCtx.font = '500 9.5px sans-serif';
+        bellCtx.fillText(`z=${z > 0 ? '+' : ''}${z}`, cx, baseY + 32);
+      }
+    }
+
+    function drawCostChart() {
+      const { w, h } = setupCanvas(el.costWrapper, el.costCanvas, costCtx);
+      costCtx.clearRect(0, 0, w, h);
+
+      const padL = 62, padR = 24, padT = 30, padB = 46;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const data = state.costCurve;
+      if (data.length === 0) return;
+
+      let maxCost = 0;
+      for (const d of data) {
+        if (d.totalCost > maxCost) maxCost = d.totalCost;
+      }
+      maxCost = Math.max(10000, maxCost * 1.1);
+
+      const toX = (mu) => padL + ((mu - MU_MIN) / (MU_MAX - MU_MIN)) * plotW;
+      const toY = (c) => padT + plotH - (c / maxCost) * plotH;
+
+      // Yatay ızgara çizgileri
+      costCtx.font = '500 10px sans-serif';
+      costCtx.textAlign = 'right';
+      for (let i = 0; i <= 4; i++) {
+        const val = (maxCost * i) / 4;
+        const y = toY(val);
+        costCtx.beginPath();
+        costCtx.moveTo(padL, y);
+        costCtx.lineTo(w - padR, y);
+        costCtx.strokeStyle = i === 0 ? '#64748b' : '#e2e8f0';
+        costCtx.lineWidth = i === 0 ? 1.4 : 1;
+        costCtx.stroke();
+
+        costCtx.fillStyle = '#64748b';
+        costCtx.fillText('€' + Math.round(val / 1000) + 'k', padL - 8, y + 3);
+      }
+
+      // X ekseni etiketleri (μ)
+      costCtx.textAlign = 'center';
+      for (let mu = MU_MIN; mu <= MU_MAX; mu += 5) {
+        const cx = toX(mu);
+        costCtx.beginPath();
+        costCtx.moveTo(cx, toY(0));
+        costCtx.lineTo(cx, toY(0) + 5);
+        costCtx.strokeStyle = '#64748b';
+        costCtx.stroke();
+
+        costCtx.fillStyle = '#334155';
+        costCtx.font = '600 10.5px sans-serif';
+        costCtx.fillText(mu.toString(), cx, toY(0) + 18);
+      }
+      costCtx.fillStyle = '#64748b';
+      costCtx.font = '500 10px sans-serif';
+      costCtx.fillText('Ortalama Yolcu Sayısı (μ)', padL + plotW / 2, h - 8);
+
+      // Eğri çizim yardımcısı
+      function strokeCurve(accessor, color, lineWidth, dash = []) {
+        costCtx.save();
+        costCtx.beginPath();
+        costCtx.setLineDash(dash);
+        data.forEach((d, idx) => {
+          const x = toX(d.mu);
+          const y = toY(accessor(d));
+          if (idx === 0) costCtx.moveTo(x, y);
+          else costCtx.lineTo(x, y);
+        });
+        costCtx.strokeStyle = color;
+        costCtx.lineWidth = lineWidth;
+        costCtx.stroke();
+        costCtx.restore();
+      }
+
+      // Tazminat (Kesikli Kırmızı) & Boş Koltuk (Kesikli Turuncu) & Toplam (Düz Koyu)
+      strokeCurve((d) => d.bumpedCost, '#dc2626', 1.8, [5, 4]);
+      strokeCurve((d) => d.emptyCost, '#d97706', 1.8, [5, 4]);
+      strokeCurve((d) => d.totalCost, '#0f172a', 2.8);
+
+      // Seçili μ dikey göstergesi
+      const curX = toX(state.mean);
+      const curRes = calcExactExpectedCosts(state.mean, state.std, state.cap, state.flights);
+      costCtx.save();
+      costCtx.beginPath();
+      costCtx.setLineDash([4, 3]);
+      costCtx.moveTo(curX, padT);
+      costCtx.lineTo(curX, toY(0));
+      costCtx.strokeStyle = '#2563eb';
+      costCtx.lineWidth = 1.6;
+      costCtx.stroke();
+      costCtx.restore();
+
+      // Seçili μ noktası
+      costCtx.beginPath();
+      costCtx.arc(curX, toY(curRes.totalCost), 5, 0, Math.PI * 2);
+      costCtx.fillStyle = '#2563eb';
+      costCtx.fill();
+      costCtx.lineWidth = 2;
+      costCtx.strokeStyle = '#ffffff';
+      costCtx.stroke();
+
+      // Optimum μ noktası (Yeşil/Altın Vurgu)
+      const optX = toX(state.optMu);
+      const optY = toY(state.optCost);
+      costCtx.beginPath();
+      costCtx.arc(optX, optY, 7, 0, Math.PI * 2);
+      costCtx.fillStyle = '#059669';
+      costCtx.fill();
+      costCtx.lineWidth = 2.5;
+      costCtx.strokeStyle = '#ffffff';
+      costCtx.stroke();
+
+      costCtx.fillStyle = '#065f46';
+      costCtx.font = 'bold 10.5px sans-serif';
+      costCtx.textAlign = optX > w - 110 ? 'right' : 'left';
+      const labelX = optX > w - 110 ? optX - 10 : optX + 10;
+      costCtx.fillText(`Optimum μ=${state.optMu} (${fmtEuro(state.optCost)})`, labelX, Math.max(padT + 12, optY - 10));
+    }
+
+    // =========================================================================
+    // 6. OLAY DİNLEYİCİLERİ
+    // =========================================================================
+    [el.sliderMean, el.sliderStd, el.sliderCap, el.sliderFlights].forEach((slider) => {
+      slider.addEventListener('input', () => {
+        clearSimulation();
+        updateAll();
+      });
+    });
+
+    el.btnCurrent.addEventListener('click', () => {
+      el.sliderMean.value = 180;
+      el.sliderStd.value = 12;
+      el.sliderCap.value = 195;
+      el.sliderFlights.value = 300;
+      clearSimulation();
+      updateAll();
+    });
+
+    el.btnSafe.addEventListener('click', () => {
+      el.sliderMean.value = 175;
+      el.sliderStd.value = 12;
+      el.sliderCap.value = 195;
+      el.sliderFlights.value = 300;
+      clearSimulation();
+      updateAll();
+    });
+
+    el.btnGoOptimum.addEventListener('click', () => {
+      computeOptimumCurve();
+      el.sliderMean.value = state.optMu;
+      clearSimulation();
+      updateAll();
+    });
+
+    el.btnRunSim.addEventListener('click', () => {
+      runSimulation(1000);
+    });
+
+    el.btnReset.addEventListener('click', () => {
+      clearSimulation();
+      updateAll();
+    });
+
+    window.addEventListener('resize', () => {
+      drawBellChart();
+      drawCostChart();
+    });
+
+    window.onload = function () {
+      updateAll();
+    };
+  </script>
+</body>
+</html>
